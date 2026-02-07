@@ -1,0 +1,107 @@
+--// Services
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+--// ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "WindyRGBGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = game:GetService("CoreGui")
+
+--// Main Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 320, 0, 220)
+MainFrame.Position = UDim2.new(0.5, -160, 0.5, -110)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+--// Top Bar (Drag Handle)
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 32)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+--// Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Windy RGB GUI"
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Parent = TopBar
+
+--// Toggle Button
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 200, 0, 40)
+ToggleButton.Position = UDim2.new(0.5, -100, 0, 80)
+ToggleButton.Text = "Disabled"
+ToggleButton.Font = Enum.Font.SourceSansBold
+ToggleButton.TextSize = 18
+ToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+ToggleButton.TextColor3 = Color3.fromRGB(255, 0, 0)
+ToggleButton.BorderSizePixel = 0
+ToggleButton.Parent = MainFrame
+
+--// Toggle State
+local Enabled = false
+
+ToggleButton.MouseButton1Click:Connect(function()
+    Enabled = not Enabled
+
+    if Enabled then
+        ToggleButton.Text = "Enabled"
+        ToggleButton.TextColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        ToggleButton.Text = "Disabled"
+        ToggleButton.TextColor3 = Color3.fromRGB(255, 0, 0)
+    end
+end)
+
+--// Drag Logic
+local dragging = false
+local dragStart
+local startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+end
+
+TopBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+TopBar.InputChanged:Connect(function(input)
+    if (input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch) and dragging then
+        update(input)
+    end
+end)
+
+--// RGB Animation
+local hue = 0
+
+RunService.RenderStepped:Connect(function(dt)
+    hue = (hue + dt * 0.3) % 1
+    local rgb = Color3.fromHSV(hue, 1, 1)
+
+    MainFrame.BackgroundColor3 = rgb
+    TopBar.BackgroundColor3 = rgb
+end)
